@@ -1,0 +1,66 @@
+{
+  "name": "Caption Engine - Generation",
+  "nodes": [
+    {
+      "name": "Web request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "captionAgent-web",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "e238c335-005a-42af-87d2-4f39fe5bcb45",
+      "webhookId": "77710ec8-0ded-4dbf-bddd-eed7bd095266"
+    },
+    {
+      "name": "Generate four captions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body.request }}",
+        "options": {
+          "timeout": 110000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "id": "b78cc58e-7ddb-48fc-a1a6-cbce2521a82d"
+    }
+  ],
+  "connections": {
+    "Web request": {
+      "main": [
+        [
+          {
+            "node": "Generate four captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

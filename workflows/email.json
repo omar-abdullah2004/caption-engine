@@ -1,0 +1,93 @@
+{
+  "name": "Caption Engine - Email",
+  "nodes": [
+    {
+      "name": "Email request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "captionAgent-email-configure-me",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "57e92245-540f-4d01-ab70-14982aa297a1",
+      "webhookId": "6be048b7-c20c-4ca6-9a64-cfa8eee7df61"
+    },
+    {
+      "name": "Prepare caption and attachment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body;\nif (!b || typeof b.recipient !== 'string' || /[\\r\\n,;<>\\s]/.test(b.recipient) || !b.recipient.includes('@')) throw new Error('A single recipient is required.');\nif (typeof b.subject !== 'string' || /[\\r\\n]/.test(b.subject) || b.subject.length > 180 || typeof b.message !== 'string' || b.message.length > 50000) throw new Error('Invalid email package.');\nif (!Array.isArray(b.attachments) || b.attachments.length < 1 || b.attachments.length > 10) throw new Error('Invalid attachments.');\nconst binary = {};\nb.attachments.forEach((file, index) => {\n  if (typeof file.data !== 'string' || typeof file.mimeType !== 'string' || typeof file.fileName !== 'string') throw new Error('Invalid attachment.');\n  binary['content' + index] = { data: file.data, mimeType: file.mimeType, fileName: file.fileName };\n});\nreturn [{ json: { recipient: b.recipient, subject: b.subject, message: b.message, attachmentProperties: Object.keys(binary).join(',') }, binary }];"
+      },
+      "id": "77b9d8e0-b702-4419-85e0-0dbce0d7f24e"
+    },
+    {
+      "name": "Send chosen email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.recipient }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "={{ $json.attachmentProperties }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "2ccb646d-0a51-483c-aa71-9bbf421cdb74"
+    }
+  ],
+  "connections": {
+    "Email request": {
+      "main": [
+        [
+          {
+            "node": "Prepare caption and attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare caption and attachment": {
+      "main": [
+        [
+          {
+            "node": "Send chosen email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
